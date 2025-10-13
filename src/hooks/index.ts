@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Keyboard, AppState } from 'react-native';
 import type { AppStateStatus } from 'react-native';
 
+// Export error handling hooks
+export { useErrorHandler, useAsyncErrorHandler } from './useErrorHandler';
+
 /**
  * Custom hook to track keyboard visibility
  */
