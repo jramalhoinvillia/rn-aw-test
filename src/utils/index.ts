@@ -256,3 +256,6 @@ export const createCacheKey = (...parts: (string | number)[]): string => {
 
 // Import necessary React Native modules
 import { Platform, Dimensions } from 'react-native';
+
+// Export accessibility utilities
+export * from './accessibility';
