@@ -31,6 +31,9 @@ const Button: React.FC<ButtonProps> = ({
     (disabled || loading) && styles.disabledText,
   ];
 
+  const accessibilityLabel = loading ? `Loading, ${title}` : title;
+  const accessibilityHint = disabled ? 'Button is disabled' : 'Double tap to activate';
+
   return (
     <Pressable
       style={({ pressed }) => [
@@ -40,16 +43,22 @@ const Button: React.FC<ButtonProps> = ({
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled: disabled || loading }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={!disabled && !loading ? accessibilityHint : undefined}
+      accessibilityState={{ 
+        disabled: disabled || loading,
+        busy: loading 
+      }}
+      accessible={true}
     >
       {loading ? (
         <ActivityIndicator 
           size="small" 
-          color={variant === 'primary' ? '#ffffff' : '#007AFF'} 
+          color={variant === 'primary' ? '#ffffff' : '#007AFF'}
+          accessible={false}
         />
       ) : (
-        <Text style={textStyle}>{title}</Text>
+        <Text style={textStyle} accessible={false}>{title}</Text>
       )}
     </Pressable>
   );

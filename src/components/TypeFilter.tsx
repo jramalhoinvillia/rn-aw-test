@@ -8,7 +8,12 @@ import {
   useColorScheme,
 } from 'react-native';
 import { Type } from '../types';
-import { getPokemonTypeColor, capitalizeWords } from '../utils';
+import { 
+  getPokemonTypeColor, 
+  capitalizeWords,
+  createTypeFilterA11yLabel,
+  createTypeFilterA11yHint 
+} from '../utils';
 
 interface TypeFilterProps {
   types: Type[];
@@ -47,6 +52,7 @@ const TypeFilter: React.FC<TypeFilterProps> = ({ types, selectedType, onTypeSele
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        accessible={false}
       >
         {/* All Types Button */}
         <Pressable
@@ -56,12 +62,18 @@ const TypeFilter: React.FC<TypeFilterProps> = ({ types, selectedType, onTypeSele
             { backgroundColor: allTypesStyle.backgroundColor },
           ]}
           onPress={() => onTypeSelect(null)}
+          accessibilityRole="button"
+          accessibilityLabel={createTypeFilterA11yLabel('All', selectedType === null)}
+          accessibilityHint={createTypeFilterA11yHint(selectedType === null)}
+          accessibilityState={{ selected: selectedType === null }}
+          accessible={true}
         >
           <Text
             style={[
               styles.typeText,
               { color: allTypesStyle.color },
             ]}
+            accessible={false}
           >
             All Types
           </Text>
@@ -81,12 +93,18 @@ const TypeFilter: React.FC<TypeFilterProps> = ({ types, selectedType, onTypeSele
                 { backgroundColor: typeStyle.backgroundColor },
               ]}
               onPress={() => onTypeSelect(type.name)}
+              accessibilityRole="button"
+              accessibilityLabel={createTypeFilterA11yLabel(capitalizeWords(type.name), isSelected)}
+              accessibilityHint={createTypeFilterA11yHint(isSelected)}
+              accessibilityState={{ selected: isSelected }}
+              accessible={true}
             >
               <Text
                 style={[
                   styles.typeText,
                   { color: typeStyle.color },
                 ]}
+                accessible={false}
               >
                 {capitalizeWords(type.name)}
               </Text>

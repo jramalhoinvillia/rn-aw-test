@@ -10,6 +10,11 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SearchBarProps } from '../types';
+import { 
+  createSearchA11yProps, 
+  createButtonA11yProps, 
+  createMinimumTouchTarget 
+} from '../utils';
 
 const SearchBar: React.FC<SearchBarProps> = ({
   value,
@@ -71,6 +76,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
           autoCapitalize="none"
           autoCorrect={false}
           clearButtonMode="never"
+          {...createSearchA11yProps(placeholder, value)}
         />
 
         {/* Loading Indicator */}
@@ -85,7 +91,8 @@ const SearchBar: React.FC<SearchBarProps> = ({
           <Pressable
             style={styles.clearButton}
             onPress={handleClear}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={createMinimumTouchTarget(20)}
+            {...createButtonA11yProps('Clear search', 'Clears the search field')}
           >
             <Text style={[styles.clearIcon, { color: placeholderColor }]}>✕</Text>
           </Pressable>
@@ -97,6 +104,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
             style={styles.searchButton}
             onPress={handleSearch}
             disabled={loading}
+            {...createButtonA11yProps('Search', 'Searches for Pokemon', loading)}
           >
             <Text style={styles.searchButtonText}>Search</Text>
           </Pressable>
@@ -104,10 +112,11 @@ const SearchBar: React.FC<SearchBarProps> = ({
       </View>
 
       {/* Quick Actions */}
-      <View style={styles.quickActions}>
+      <View style={styles.quickActions} accessible={false}>
         <Pressable
           style={[styles.quickActionButton, inputBackgroundColor]}
           onPress={() => onChangeText('pikachu')}
+          {...createButtonA11yProps('Search Pikachu', 'Quick search for Pikachu')}
         >
           <Text style={[styles.quickActionText, textColor]}>⚡ Pikachu</Text>
         </Pressable>
@@ -115,6 +124,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         <Pressable
           style={[styles.quickActionButton, inputBackgroundColor]}
           onPress={() => onChangeText('charizard')}
+          {...createButtonA11yProps('Search Charizard', 'Quick search for Charizard')}
         >
           <Text style={[styles.quickActionText, textColor]}>🔥 Charizard</Text>
         </Pressable>
@@ -122,6 +132,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         <Pressable
           style={[styles.quickActionButton, inputBackgroundColor]}
           onPress={() => onChangeText('blastoise')}
+          {...createButtonA11yProps('Search Blastoise', 'Quick search for Blastoise')}
         >
           <Text style={[styles.quickActionText, textColor]}>💧 Blastoise</Text>
         </Pressable>
@@ -152,24 +163,32 @@ export const SearchSuggestions: React.FC<SearchSuggestionsProps> = ({
   };
 
   return (
-    <View style={[styles.suggestionsContainer, backgroundColor]}>
+    <View 
+      style={[styles.suggestionsContainer, backgroundColor]}
+      accessible={false}
+    >
       <FlatList
         data={suggestions}
         keyExtractor={(item, index) => `${item}-${index}`}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const borderBottomColor = isDarkMode ? '#404040' : '#f0f0f0';
           return (
             <Pressable
               style={[styles.suggestionItem, { borderBottomColor }]}
               onPress={() => onSelectSuggestion(item)}
+              {...createButtonA11yProps(
+                `${item}`,
+                `Suggestion ${index + 1} of ${suggestions.length}. Double tap to search for ${item}`
+              )}
             >
               <Text style={[styles.suggestionText, textColor]}>{item}</Text>
-              <Text style={styles.suggestionArrow}>→</Text>
+              <Text style={styles.suggestionArrow} accessible={false}>→</Text>
             </Pressable>
           );
         }}
         style={styles.suggestionsList}
         scrollEnabled={false}
+        accessible={false}
       />
     </View>
   );
