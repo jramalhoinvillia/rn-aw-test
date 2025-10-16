@@ -62,12 +62,14 @@ describe('Custom Hooks', () => {
       const mockRemove = jest.fn();
       let keyboardDidShowHandler: ((event: any) => void) | null = null;
 
-      (Keyboard.addListener as jest.Mock).mockImplementation((event, handler) => {
-        if (event === 'keyboardDidShow') {
-          keyboardDidShowHandler = handler;
-        }
-        return { remove: mockRemove };
-      });
+      (Keyboard.addListener as jest.Mock).mockImplementation(
+        (event, handler) => {
+          if (event === 'keyboardDidShow') {
+            keyboardDidShowHandler = handler;
+          }
+          return { remove: mockRemove };
+        },
+      );
 
       const { result } = renderHook(() => useKeyboard());
 
@@ -89,14 +91,16 @@ describe('Custom Hooks', () => {
       let keyboardDidShowHandler: ((event: any) => void) | null = null;
       let keyboardDidHideHandler: (() => void) | null = null;
 
-      (Keyboard.addListener as jest.Mock).mockImplementation((event, handler) => {
-        if (event === 'keyboardDidShow') {
-          keyboardDidShowHandler = handler;
-        } else if (event === 'keyboardDidHide') {
-          keyboardDidHideHandler = handler;
-        }
-        return { remove: mockRemove };
-      });
+      (Keyboard.addListener as jest.Mock).mockImplementation(
+        (event, handler) => {
+          if (event === 'keyboardDidShow') {
+            keyboardDidShowHandler = handler;
+          } else if (event === 'keyboardDidHide') {
+            keyboardDidHideHandler = handler;
+          }
+          return { remove: mockRemove };
+        },
+      );
 
       const { result } = renderHook(() => useKeyboard());
 
@@ -149,10 +153,12 @@ describe('Custom Hooks', () => {
       const mockRemove = jest.fn();
       let appStateChangeHandler: ((nextAppState: any) => void) | null = null;
 
-      (AppState.addEventListener as jest.Mock).mockImplementation((event, handler) => {
-        appStateChangeHandler = handler;
-        return { remove: mockRemove };
-      });
+      (AppState.addEventListener as jest.Mock).mockImplementation(
+        (event, handler) => {
+          appStateChangeHandler = handler;
+          return { remove: mockRemove };
+        },
+      );
 
       const { result } = renderHook(() => useAppState());
 
@@ -208,7 +214,7 @@ describe('Custom Hooks', () => {
         ({ value, delay }) => useDebounce(value, delay),
         {
           initialProps: { value: 'initial', delay: 500 },
-        }
+        },
       );
 
       expect(result.current).toBe('initial');
@@ -239,11 +245,11 @@ describe('Custom Hooks', () => {
         ({ value, delay }) => useDebounce(value, delay),
         {
           initialProps: { value: 'value1', delay: 500 },
-        }
+        },
       );
 
       rerender({ value: 'value2', delay: 500 });
-      
+
       act(() => {
         jest.advanceTimersByTime(300);
       });
@@ -273,12 +279,16 @@ describe('Custom Hooks', () => {
 
       // Test with object
       const testObject = { key: 'value' };
-      const { result: objectResult } = renderHook(() => useDebounce(testObject, 100));
+      const { result: objectResult } = renderHook(() =>
+        useDebounce(testObject, 100),
+      );
       expect(objectResult.current).toBe(testObject);
 
       // Test with array
       const testArray = [1, 2, 3];
-      const { result: arrayResult } = renderHook(() => useDebounce(testArray, 100));
+      const { result: arrayResult } = renderHook(() =>
+        useDebounce(testArray, 100),
+      );
       expect(arrayResult.current).toBe(testArray);
     });
   });
@@ -298,7 +308,7 @@ describe('Custom Hooks', () => {
         ({ value }) => usePrevious(value),
         {
           initialProps: { value: 'first' },
-        }
+        },
       );
 
       expect(result.current).toBeUndefined();
@@ -319,7 +329,7 @@ describe('Custom Hooks', () => {
         ({ value }) => usePrevious(value),
         {
           initialProps: { value: 1 as number | string | object },
-        }
+        },
       );
 
       rerender({ value: 2 });
@@ -593,7 +603,9 @@ describe('Custom Hooks', () => {
     });
 
     it('should initialize with initial value', async () => {
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'initialValue'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'initialValue'),
+      );
 
       expect(result.current.loading).toBe(true);
 
@@ -606,9 +618,13 @@ describe('Custom Hooks', () => {
 
     it('should load stored value from AsyncStorage', async () => {
       const storedValue = 'storedValue';
-      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(JSON.stringify(storedValue));
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(
+        JSON.stringify(storedValue),
+      );
 
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'initialValue'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'initialValue'),
+      );
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -619,7 +635,9 @@ describe('Custom Hooks', () => {
     });
 
     it('should set value and store in AsyncStorage', async () => {
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'initial'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'initial'),
+      );
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -630,7 +648,10 @@ describe('Custom Hooks', () => {
       });
 
       expect(result.current.value).toBe('newValue');
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith('testKey', JSON.stringify('newValue'));
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+        'testKey',
+        JSON.stringify('newValue'),
+      );
     });
 
     it('should set value using function updater', async () => {
@@ -648,9 +669,13 @@ describe('Custom Hooks', () => {
     });
 
     it('should remove value from AsyncStorage', async () => {
-      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(JSON.stringify('storedValue'));
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(
+        JSON.stringify('storedValue'),
+      );
 
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'initial'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'initial'),
+      );
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -668,9 +693,13 @@ describe('Custom Hooks', () => {
 
     it('should handle AsyncStorage errors gracefully', async () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      (AsyncStorage.getItem as jest.Mock).mockRejectedValue(new Error('Storage error'));
+      (AsyncStorage.getItem as jest.Mock).mockRejectedValue(
+        new Error('Storage error'),
+      );
 
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'initial'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'initial'),
+      );
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -691,7 +720,9 @@ describe('Custom Hooks', () => {
         },
       };
 
-      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(JSON.stringify(complexObject));
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(
+        JSON.stringify(complexObject),
+      );
 
       const { result } = renderHook(() => useAsyncStorage('testKey', {}));
 
@@ -705,7 +736,9 @@ describe('Custom Hooks', () => {
     it('should handle null values from AsyncStorage', async () => {
       (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
 
-      const { result } = renderHook(() => useAsyncStorage('testKey', 'default'));
+      const { result } = renderHook(() =>
+        useAsyncStorage('testKey', 'default'),
+      );
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
