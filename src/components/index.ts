@@ -3,6 +3,7 @@ export { default as Button } from './Button';
 export { default as PokemonCard } from './PokemonCard';
 export { default as SearchBar, SearchSuggestions } from './SearchBar';
 export { default as TypeFilter } from './TypeFilter';
+export { default as LazyImage } from './LazyImage';
 
 // Add more component exports as they are created
 // export { default as Card } from './Card';
