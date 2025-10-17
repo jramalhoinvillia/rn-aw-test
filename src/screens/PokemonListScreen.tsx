@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,17 +9,30 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PokemonCard, SearchBar, TypeFilter, SearchSuggestions } from '../components';
+import {
+  PokemonCard,
+  SearchBar,
+  TypeFilter,
+  SearchSuggestions,
+} from '../components';
 import { usePokemonStore } from '../store/pokemonStore';
 import { Pokemon } from '../types';
 import { useNavigation } from '@react-navigation/native';
 import { useDebounce } from '../hooks';
 
+/**
+ * PokemonListScreen Component
+ *
+ * Optimized list screen with performance enhancements:
+ * - useCallback for stable function references
+ * - useMemo for expensive computations
+ * - Optimized FlatList configuration
+ */
 const PokemonListScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const isDarkMode = useColorScheme() === 'dark';
   const navigation = useNavigation();
-  
+
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -46,13 +59,32 @@ const PokemonListScreen: React.FC = () => {
     clearError,
   } = usePokemonStore();
 
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? '#1a1a1a' : '#ffffff',
-  };
+  // Memoize style objects
+  const backgroundStyle = useMemo(
+    () => ({ backgroundColor: isDarkMode ? '#1a1a1a' : '#ffffff' }),
+    [isDarkMode],
+  );
 
-  const textStyle = {
-    color: isDarkMode ? '#ffffff' : '#000000',
-  };
+  const textStyle = useMemo(
+    () => ({ color: isDarkMode ? '#ffffff' : '#000000' }),
+    [isDarkMode],
+  );
+
+  // Memoize computed values
+  const displayData = useMemo(
+    () => (searchQuery.trim() ? searchResults : pokemonList),
+    [searchQuery, searchResults, pokemonList],
+  );
+
+  const currentError = useMemo(
+    () => (searchQuery.trim() ? searchError : error),
+    [searchQuery, searchError, error],
+  );
+
+  const currentLoading = useMemo(
+    () => (searchQuery.trim() ? isSearching : isLoading),
+    [searchQuery, isSearching, isLoading],
+  );
 
   // Load initial data
   useEffect(() => {
@@ -84,85 +116,97 @@ const PokemonListScreen: React.FC = () => {
     }
   }, [searchQuery, debouncedSearchQuery, getSuggestions]);
 
-  const handlePokemonPress = (pokemon: Pokemon) => {
-    // TypeScript casting needed for navigation - this is safe with proper route types
-    (navigation as any).navigate('PokemonDetail', { pokemon });
-  };
+  // Stable callbacks
+  const handlePokemonPress = useCallback(
+    (pokemon: Pokemon) => {
+      // TypeScript casting needed for navigation - this is safe with proper route types
+      (navigation as any).navigate('PokemonDetail', { pokemon });
+    },
+    [navigation],
+  );
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     clearError();
     if (searchQuery.trim()) {
       searchPokemon(searchQuery);
     } else {
       loadPokemonList(true);
     }
-  };
+  }, [clearError, searchQuery, searchPokemon, loadPokemonList]);
 
-  const handleLoadMore = () => {
+  const handleLoadMore = useCallback(() => {
     if (hasMore && !isLoadingMore && !searchQuery.trim()) {
       loadMore();
     }
-  };
+  }, [hasMore, isLoadingMore, searchQuery, loadMore]);
 
-  const handleSearch = () => {
+  const handleSearch = useCallback(() => {
     if (searchQuery.trim()) {
       searchPokemon(searchQuery);
       setShowSuggestions(false);
     }
-  };
+  }, [searchQuery, searchPokemon]);
 
-  const handleClearSearch = () => {
+  const handleClearSearch = useCallback(() => {
     setSearchQuery('');
     clearSearch();
     setShowSuggestions(false);
-  };
+  }, [clearSearch]);
 
-  const handleSuggestionSelect = (suggestion: string) => {
+  const handleSuggestionSelect = useCallback((suggestion: string) => {
     setSearchQuery(suggestion);
     setShowSuggestions(false);
-  };
+  }, []);
 
   const displayData = searchQuery.trim() ? searchResults : pokemonList;
   const currentError = searchQuery.trim() ? searchError : error;
   const currentLoading = searchQuery.trim() ? isSearching : isLoading;
 
-  const renderPokemonCard = ({ item }: { item: Pokemon }) => (
-    <PokemonCard pokemon={item} onPress={handlePokemonPress} />
+  // Memoized render callbacks
+  const renderPokemonCard = useCallback(
+    ({ item }: { item: Pokemon }) => (
+      <PokemonCard pokemon={item} onPress={handlePokemonPress} />
+    ),
+    [handlePokemonPress],
   );
 
-  const renderEmpty = () => {
+  const keyExtractor = useCallback((item: Pokemon) => item.id.toString(), []);
+
+  const renderEmpty = useCallback(() => {
     if (currentLoading) return null;
-    
+
     return (
       <View style={styles.emptyContainer}>
         <Text style={[styles.emptyText, textStyle]}>
-          {searchQuery.trim() 
-            ? `No Pokémon found for "${searchQuery}"` 
+          {searchQuery.trim()
+            ? `No Pokémon found for "${searchQuery}"`
             : 'No Pokémon available'}
         </Text>
         <Text style={[styles.emptySubtext, textStyle]}>
-          {searchQuery.trim() 
-            ? 'Try a different search term' 
+          {searchQuery.trim()
+            ? 'Try a different search term'
             : 'Pull to refresh'}
         </Text>
       </View>
     );
-  };
+  }, [currentLoading, searchQuery, textStyle]);
 
-  const renderFooter = () => {
+  const renderFooter = useCallback(() => {
     if (!isLoadingMore || searchQuery.trim()) return null;
-    
+
     return (
       <View style={styles.footerLoader}>
         <ActivityIndicator size="small" color="#007AFF" />
-        <Text style={[styles.footerText, textStyle]}>Loading more Pokémon...</Text>
+        <Text style={[styles.footerText, textStyle]}>
+          Loading more Pokémon...
+        </Text>
       </View>
     );
-  };
+  }, [isLoadingMore, searchQuery, textStyle]);
 
-  const renderError = () => {
+  const renderError = useCallback(() => {
     if (!currentError) return null;
-    
+
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>⚠️ {currentError}</Text>
@@ -177,10 +221,25 @@ const PokemonListScreen: React.FC = () => {
         </Text>
       </View>
     );
-  };
+  }, [currentError, clearError, handleRefresh]);
+
+  // Memoize RefreshControl
+  const refreshControl = useMemo(
+    () => (
+      <RefreshControl
+        refreshing={false}
+        onRefresh={handleRefresh}
+        tintColor={isDarkMode ? '#ffffff' : '#000000'}
+        colors={['#007AFF']}
+      />
+    ),
+    [handleRefresh, isDarkMode],
+  );
 
   return (
-    <View style={[styles.container, backgroundStyle, { paddingTop: insets.top }]}>
+    <View
+      style={[styles.container, backgroundStyle, { paddingTop: insets.top }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <Text style={[styles.title, textStyle]}>PokéDex</Text>
@@ -224,16 +283,9 @@ const PokemonListScreen: React.FC = () => {
       <FlatList
         data={displayData}
         renderItem={renderPokemonCard}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={false}
-            onRefresh={handleRefresh}
-            tintColor={isDarkMode ? '#ffffff' : '#000000'}
-            colors={['#007AFF']}
-          />
-        }
+        refreshControl={refreshControl}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}
         ListEmptyComponent={renderEmpty}
@@ -242,6 +294,8 @@ const PokemonListScreen: React.FC = () => {
         removeClippedSubviews={true}
         maxToRenderPerBatch={10}
         windowSize={10}
+        initialNumToRender={10}
+        updateCellsBatchingPeriod={50}
       />
 
       {/* Initial Loading */}

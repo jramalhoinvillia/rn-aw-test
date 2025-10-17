@@ -1,6 +1,12 @@
+// Import necessary React Native modules
+import { Platform, Dimensions } from 'react-native';
+
 /**
  * Utility functions for the React Native app
  */
+
+// Export performance utilities
+export * from './performance';
 
 // Platform utilities
 export const isIOS = Platform.OS === 'ios';
@@ -253,6 +259,3 @@ export const buildPokemonApiUrl = (endpoint: string, params?: Record<string, str
 export const createCacheKey = (...parts: (string | number)[]): string => {
   return parts.join(':');
 };
-
-// Import necessary React Native modules
-import { Platform, Dimensions } from 'react-native';

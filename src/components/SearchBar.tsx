@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, memo, useMemo, useCallback } from 'react';
 import {
   View,
   TextInput,
@@ -11,124 +11,176 @@ import {
 } from 'react-native';
 import { SearchBarProps } from '../types';
 
-const SearchBar: React.FC<SearchBarProps> = ({
-  value,
-  onChangeText,
-  onSearch,
-  onClear,
-  placeholder = 'Search Pokémon...',
-  loading = false,
-}) => {
-  const isDarkMode = useColorScheme() === 'dark';
-  const [isFocused, setIsFocused] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+/**
+ * SearchBar Component
+ *
+ * Optimized search bar with quick actions and loading states.
+ * Uses React.memo to prevent unnecessary re-renders.
+ */
+const SearchBar: React.FC<SearchBarProps> = memo(
+  ({
+    value,
+    onChangeText,
+    onSearch,
+    onClear,
+    placeholder = 'Search Pokémon...',
+    loading = false,
+  }) => {
+    const isDarkMode = useColorScheme() === 'dark';
+    const [isFocused, setIsFocused] = useState(false);
+    const inputRef = useRef<TextInput>(null);
 
-  const backgroundColor = {
-    backgroundColor: isDarkMode ? '#2a2a2a' : '#f8f9fa',
-  };
+    // Memoize style objects
+    const backgroundColor = useMemo(
+      () => ({ backgroundColor: isDarkMode ? '#2a2a2a' : '#f8f9fa' }),
+      [isDarkMode],
+    );
 
-  const inputBackgroundColor = {
-    backgroundColor: isDarkMode ? '#404040' : '#ffffff',
-  };
+    const inputBackgroundColor = useMemo(
+      () => ({ backgroundColor: isDarkMode ? '#404040' : '#ffffff' }),
+      [isDarkMode],
+    );
 
-  const textColor = {
-    color: isDarkMode ? '#ffffff' : '#000000',
-  };
+    const textColor = useMemo(
+      () => ({ color: isDarkMode ? '#ffffff' : '#000000' }),
+      [isDarkMode],
+    );
 
-  const placeholderColor = isDarkMode ? '#888888' : '#666666';
-  const borderColor = isFocused ? '#007AFF' : (isDarkMode ? '#555555' : '#e1e5e9');
+    const placeholderColor = useMemo(
+      () => (isDarkMode ? '#888888' : '#666666'),
+      [isDarkMode],
+    );
 
-  const handleClear = () => {
-    onClear();
-    inputRef.current?.blur();
-  };
+    const borderColor = useMemo(
+      () => (isFocused ? '#007AFF' : isDarkMode ? '#555555' : '#e1e5e9'),
+      [isFocused, isDarkMode],
+    );
 
-  const handleSearch = () => {
-    onSearch();
-    inputRef.current?.blur();
-  };
+    // Stable callbacks
+    const handleClear = useCallback(() => {
+      onClear();
+      inputRef.current?.blur();
+    }, [onClear]);
 
-  return (
-    <View style={[styles.container, backgroundColor]}>
-      <View style={[styles.searchContainer, inputBackgroundColor, { borderColor }]}>
-        {/* Search Icon */}
-        <View style={styles.searchIcon}>
-          <Text style={[styles.iconText, { color: placeholderColor }]}>🔍</Text>
+    const handleSearch = useCallback(() => {
+      onSearch();
+      inputRef.current?.blur();
+    }, [onSearch]);
+
+    const handleFocus = useCallback(() => setIsFocused(true), []);
+    const handleBlur = useCallback(() => setIsFocused(false), []);
+
+    const handlePikachuPress = useCallback(
+      () => onChangeText('pikachu'),
+      [onChangeText],
+    );
+    const handleCharizardPress = useCallback(
+      () => onChangeText('charizard'),
+      [onChangeText],
+    );
+    const handleBlastoisePress = useCallback(
+      () => onChangeText('blastoise'),
+      [onChangeText],
+    );
+
+    return (
+      <View style={[styles.container, backgroundColor]}>
+        <View
+          style={[
+            styles.searchContainer,
+            inputBackgroundColor,
+            { borderColor },
+          ]}
+        >
+          {/* Search Icon */}
+          <View style={styles.searchIcon}>
+            <Text style={[styles.iconText, { color: placeholderColor }]}>
+              🔍
+            </Text>
+          </View>
+
+          {/* Text Input */}
+          <TextInput
+            ref={inputRef}
+            style={[styles.input, textColor]}
+            placeholder={placeholder}
+            placeholderTextColor={placeholderColor}
+            value={value}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            onSubmitEditing={handleSearch}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="never"
+          />
+
+          {/* Loading Indicator */}
+          {loading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color="#007AFF" />
+            </View>
+          )}
+
+          {/* Clear Button */}
+          {value.length > 0 && !loading && (
+            <Pressable
+              style={styles.clearButton}
+              onPress={handleClear}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Text style={[styles.clearIcon, { color: placeholderColor }]}>
+                ✕
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Search Button */}
+          {value.length > 0 && (
+            <Pressable
+              style={styles.searchButton}
+              onPress={handleSearch}
+              disabled={loading}
+            >
+              <Text style={styles.searchButtonText}>Search</Text>
+            </Pressable>
+          )}
         </View>
 
-        {/* Text Input */}
-        <TextInput
-          ref={inputRef}
-          style={[styles.input, textColor]}
-          placeholder={placeholder}
-          placeholderTextColor={placeholderColor}
-          value={value}
-          onChangeText={onChangeText}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          onSubmitEditing={handleSearch}
-          returnKeyType="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="never"
-        />
-
-        {/* Loading Indicator */}
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color="#007AFF" />
-          </View>
-        )}
-
-        {/* Clear Button */}
-        {value.length > 0 && !loading && (
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
           <Pressable
-            style={styles.clearButton}
-            onPress={handleClear}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={[styles.quickActionButton, inputBackgroundColor]}
+            onPress={handlePikachuPress}
           >
-            <Text style={[styles.clearIcon, { color: placeholderColor }]}>✕</Text>
+            <Text style={[styles.quickActionText, textColor]}>⚡ Pikachu</Text>
           </Pressable>
-        )}
 
-        {/* Search Button */}
-        {value.length > 0 && (
           <Pressable
-            style={styles.searchButton}
-            onPress={handleSearch}
-            disabled={loading}
+            style={[styles.quickActionButton, inputBackgroundColor]}
+            onPress={handleCharizardPress}
           >
-            <Text style={styles.searchButtonText}>Search</Text>
+            <Text style={[styles.quickActionText, textColor]}>
+              🔥 Charizard
+            </Text>
           </Pressable>
-        )}
-      </View>
 
-      {/* Quick Actions */}
-      <View style={styles.quickActions}>
-        <Pressable
-          style={[styles.quickActionButton, inputBackgroundColor]}
-          onPress={() => onChangeText('pikachu')}
-        >
-          <Text style={[styles.quickActionText, textColor]}>⚡ Pikachu</Text>
-        </Pressable>
-        
-        <Pressable
-          style={[styles.quickActionButton, inputBackgroundColor]}
-          onPress={() => onChangeText('charizard')}
-        >
-          <Text style={[styles.quickActionText, textColor]}>🔥 Charizard</Text>
-        </Pressable>
-        
-        <Pressable
-          style={[styles.quickActionButton, inputBackgroundColor]}
-          onPress={() => onChangeText('blastoise')}
-        >
-          <Text style={[styles.quickActionText, textColor]}>💧 Blastoise</Text>
-        </Pressable>
+          <Pressable
+            style={[styles.quickActionButton, inputBackgroundColor]}
+            onPress={handleBlastoisePress}
+          >
+            <Text style={[styles.quickActionText, textColor]}>
+              💧 Blastoise
+            </Text>
+          </Pressable>
+        </View>
       </View>
-    </View>
-  );
-};
+    );
+  },
+);
+
+SearchBar.displayName = 'SearchBar';
 
 interface SearchSuggestionsProps {
   suggestions: string[];
@@ -136,44 +188,61 @@ interface SearchSuggestionsProps {
   isDarkMode: boolean;
 }
 
-export const SearchSuggestions: React.FC<SearchSuggestionsProps> = ({
-  suggestions,
-  onSelectSuggestion,
-  isDarkMode,
-}) => {
-  if (suggestions.length === 0) return null;
+/**
+ * SearchSuggestions Component
+ *
+ * Displays search suggestions with optimized rendering.
+ */
+export const SearchSuggestions: React.FC<SearchSuggestionsProps> = memo(
+  ({ suggestions, onSelectSuggestion, isDarkMode }) => {
+    if (suggestions.length === 0) return null;
 
-  const backgroundColor = {
-    backgroundColor: isDarkMode ? '#2a2a2a' : '#ffffff',
-  };
+    const backgroundColor = useMemo(
+      () => ({ backgroundColor: isDarkMode ? '#2a2a2a' : '#ffffff' }),
+      [isDarkMode],
+    );
 
-  const textColor = {
-    color: isDarkMode ? '#ffffff' : '#000000',
-  };
+    const textColor = useMemo(
+      () => ({ color: isDarkMode ? '#ffffff' : '#000000' }),
+      [isDarkMode],
+    );
 
-  return (
-    <View style={[styles.suggestionsContainer, backgroundColor]}>
-      <FlatList
-        data={suggestions}
-        keyExtractor={(item, index) => `${item}-${index}`}
-        renderItem={({ item }) => {
-          const borderBottomColor = isDarkMode ? '#404040' : '#f0f0f0';
-          return (
-            <Pressable
-              style={[styles.suggestionItem, { borderBottomColor }]}
-              onPress={() => onSelectSuggestion(item)}
-            >
-              <Text style={[styles.suggestionText, textColor]}>{item}</Text>
-              <Text style={styles.suggestionArrow}>→</Text>
-            </Pressable>
-          );
-        }}
-        style={styles.suggestionsList}
-        scrollEnabled={false}
-      />
-    </View>
-  );
-};
+    const renderSuggestion = useCallback(
+      ({ item }: { item: string }) => {
+        const borderBottomColor = isDarkMode ? '#404040' : '#f0f0f0';
+        return (
+          <Pressable
+            style={[styles.suggestionItem, { borderBottomColor }]}
+            onPress={() => onSelectSuggestion(item)}
+          >
+            <Text style={[styles.suggestionText, textColor]}>{item}</Text>
+            <Text style={styles.suggestionArrow}>→</Text>
+          </Pressable>
+        );
+      },
+      [isDarkMode, onSelectSuggestion, textColor],
+    );
+
+    const keyExtractor = useCallback(
+      (item: string, index: number) => `${item}-${index}`,
+      [],
+    );
+
+    return (
+      <View style={[styles.suggestionsContainer, backgroundColor]}>
+        <FlatList
+          data={suggestions}
+          keyExtractor={keyExtractor}
+          renderItem={renderSuggestion}
+          style={styles.suggestionsList}
+          scrollEnabled={false}
+        />
+      </View>
+    );
+  },
+);
+
+SearchSuggestions.displayName = 'SearchSuggestions';
 
 const styles = StyleSheet.create({
   container: {

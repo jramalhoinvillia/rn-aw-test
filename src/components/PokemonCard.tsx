@@ -1,116 +1,175 @@
-import React from 'react';
+import React, { memo, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   Pressable,
   useColorScheme,
 } from 'react-native';
 import { Pokemon } from '../types';
-import { 
-  getPokemonTypeColor, 
-  formatPokemonName, 
+import {
+  getPokemonTypeColor,
+  formatPokemonName,
   formatPokemonId,
-  getPokemonImageUrl 
+  getPokemonImageUrl,
 } from '../utils';
+import LazyImage from './LazyImage';
 
 interface PokemonCardProps {
   pokemon: Pokemon;
   onPress: (pokemon: Pokemon) => void;
 }
 
-const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onPress }) => {
-  const isDarkMode = useColorScheme() === 'dark';
-  
-  const backgroundColor = {
-    backgroundColor: isDarkMode ? '#2a2a2a' : '#ffffff',
-  };
-  
-  const textColor = {
-    color: isDarkMode ? '#ffffff' : '#000000',
-  };
-  
-  const subtextColor = {
-    color: isDarkMode ? '#cccccc' : '#666666',
-  };
+/**
+ * PokemonCard Component
+ *
+ * Optimized card component for displaying Pokemon information.
+ * Uses React.memo to prevent unnecessary re-renders and LazyImage
+ * for efficient image loading.
+ *
+ * Performance optimizations:
+ * - React.memo with custom comparison
+ * - useMemo for expensive computations
+ * - useCallback for stable function references
+ * - LazyImage for progressive image loading
+ */
+const PokemonCard: React.FC<PokemonCardProps> = memo(
+  ({ pokemon, onPress }) => {
+    const isDarkMode = useColorScheme() === 'dark';
 
-  const primaryType = pokemon.types[0]?.type.name || 'normal';
-  const typeColor = getPokemonTypeColor(primaryType);
+    // Memoize style objects to prevent unnecessary re-renders
+    const backgroundColor = useMemo(
+      () => ({ backgroundColor: isDarkMode ? '#2a2a2a' : '#ffffff' }),
+      [isDarkMode],
+    );
 
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        backgroundColor,
-        { borderLeftColor: typeColor },
-        pressed && styles.pressed,
-      ]}
-      onPress={() => onPress(pokemon)}
-      accessibilityRole="button"
-      accessibilityLabel={`Pokemon ${pokemon.name}`}
-    >
-      {/* Pokemon Image */}
-      <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: getPokemonImageUrl(pokemon.id) }}
-          style={styles.pokemonImage}
-          resizeMode="contain"
-        />
-      </View>
+    const textColor = useMemo(
+      () => ({ color: isDarkMode ? '#ffffff' : '#000000' }),
+      [isDarkMode],
+    );
 
-      {/* Pokemon Info */}
-      <View style={styles.infoContainer}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.pokemonId, subtextColor]}>
-            {formatPokemonId(pokemon.id)}
+    const subtextColor = useMemo(
+      () => ({ color: isDarkMode ? '#cccccc' : '#666666' }),
+      [isDarkMode],
+    );
+
+    // Memoize computed values
+    const primaryType = useMemo(
+      () => pokemon.types[0]?.type.name || 'normal',
+      [pokemon.types],
+    );
+
+    const typeColor = useMemo(
+      () => getPokemonTypeColor(primaryType),
+      [primaryType],
+    );
+
+    const imageUrl = useMemo(
+      () => getPokemonImageUrl(pokemon.id),
+      [pokemon.id],
+    );
+
+    // Memoize stats to avoid recalculation
+    const stats = useMemo(
+      () => ({
+        hp: pokemon.stats.find(s => s.stat.name === 'hp')?.base_stat || 0,
+        attack:
+          pokemon.stats.find(s => s.stat.name === 'attack')?.base_stat || 0,
+        defense:
+          pokemon.stats.find(s => s.stat.name === 'defense')?.base_stat || 0,
+      }),
+      [pokemon.stats],
+    );
+
+    // Stable callback reference
+    const handlePress = useCallback(() => {
+      onPress(pokemon);
+    }, [onPress, pokemon]);
+
+    return (
+      <Pressable
+        style={({ pressed }) => [
+          styles.card,
+          backgroundColor,
+          { borderLeftColor: typeColor },
+          pressed && styles.pressed,
+        ]}
+        onPress={handlePress}
+        accessibilityRole="button"
+        accessibilityLabel={`Pokemon ${pokemon.name}`}
+      >
+        {/* Pokemon Image with Lazy Loading */}
+        <View style={styles.imageContainer}>
+          <LazyImage
+            uri={imageUrl}
+            width={70}
+            height={70}
+            resizeMode="contain"
+            placeholderColor={isDarkMode ? '#3a3a3a' : '#f0f0f0'}
+            loaderSize="small"
+            loaderColor={typeColor}
+          />
+        </View>
+
+        {/* Pokemon Info */}
+        <View style={styles.infoContainer}>
+          <View style={styles.headerRow}>
+            <Text style={[styles.pokemonId, subtextColor]}>
+              {formatPokemonId(pokemon.id)}
+            </Text>
+            <View style={styles.typesContainer}>
+              {pokemon.types.slice(0, 2).map((typeSlot, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.typeChip,
+                    {
+                      backgroundColor: getPokemonTypeColor(typeSlot.type.name),
+                    },
+                  ]}
+                >
+                  <Text style={styles.typeText}>
+                    {typeSlot.type.name.toUpperCase()}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          <Text style={[styles.pokemonName, textColor]}>
+            {formatPokemonName(pokemon.name)}
           </Text>
-          <View style={styles.typesContainer}>
-            {pokemon.types.slice(0, 2).map((typeSlot, index) => (
-              <View
-                key={index}
-                style={[
-                  styles.typeChip,
-                  { backgroundColor: getPokemonTypeColor(typeSlot.type.name) },
-                ]}
-              >
-                <Text style={styles.typeText}>
-                  {typeSlot.type.name.toUpperCase()}
-                </Text>
-              </View>
-            ))}
+
+          {/* Stats Preview */}
+          <View style={styles.statsContainer}>
+            <View style={styles.statItem}>
+              <Text style={[styles.statLabel, subtextColor]}>HP</Text>
+              <Text style={[styles.statValue, textColor]}>{stats.hp}</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={[styles.statLabel, subtextColor]}>ATK</Text>
+              <Text style={[styles.statValue, textColor]}>{stats.attack}</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={[styles.statLabel, subtextColor]}>DEF</Text>
+              <Text style={[styles.statValue, textColor]}>{stats.defense}</Text>
+            </View>
           </View>
         </View>
+      </Pressable>
+    );
+  },
+  (prevProps, nextProps) => {
+    // Custom comparison function for React.memo
+    // Only re-render if pokemon id or onPress changes
+    return (
+      prevProps.pokemon.id === nextProps.pokemon.id &&
+      prevProps.onPress === nextProps.onPress
+    );
+  },
+);
 
-        <Text style={[styles.pokemonName, textColor]}>
-          {formatPokemonName(pokemon.name)}
-        </Text>
-
-        {/* Stats Preview */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={[styles.statLabel, subtextColor]}>HP</Text>
-            <Text style={[styles.statValue, textColor]}>
-              {pokemon.stats.find(s => s.stat.name === 'hp')?.base_stat || 0}
-            </Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={[styles.statLabel, subtextColor]}>ATK</Text>
-            <Text style={[styles.statValue, textColor]}>
-              {pokemon.stats.find(s => s.stat.name === 'attack')?.base_stat || 0}
-            </Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={[styles.statLabel, subtextColor]}>DEF</Text>
-            <Text style={[styles.statValue, textColor]}>
-              {pokemon.stats.find(s => s.stat.name === 'defense')?.base_stat || 0}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </Pressable>
-  );
-};
+PokemonCard.displayName = 'PokemonCard';
 
 const styles = StyleSheet.create({
   card: {
@@ -136,10 +195,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
-  },
-  pokemonImage: {
-    width: 70,
-    height: 70,
   },
   infoContainer: {
     flex: 1,
