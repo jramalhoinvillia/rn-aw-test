@@ -20,6 +20,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { useThemeStore } from './src/store/themeStore';
+import { DevMenu, DevMenuButton } from './src/components';
 
 const App: React.FC = () => {
   const systemColorScheme = useColorScheme();
@@ -64,6 +65,8 @@ const App: React.FC = () => {
           backgroundColor={navigationTheme.colors.card}
         />
         <AppNavigator />
+        <DevMenuButton />
+        <DevMenu />
       </NavigationContainer>
     </SafeAreaProvider>
   );
