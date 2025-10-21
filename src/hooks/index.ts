@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Keyboard, AppState } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import type { AppStateStatus } from 'react-native';
 
 /**
@@ -12,18 +13,18 @@ export const useKeyboard = () => {
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
       'keyboardDidShow',
-      (event) => {
+      event => {
         setKeyboardVisible(true);
         setKeyboardHeight(event.endCoordinates.height);
-      }
+      },
     );
-    
+
     const keyboardDidHideListener = Keyboard.addListener(
       'keyboardDidHide',
       () => {
         setKeyboardVisible(false);
         setKeyboardHeight(0);
-      }
+      },
     );
 
     return () => {
@@ -39,14 +40,19 @@ export const useKeyboard = () => {
  * Custom hook to track app state changes
  */
 export const useAppState = () => {
-  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
+  const [appState, setAppState] = useState<AppStateStatus>(
+    AppState.currentState,
+  );
 
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       setAppState(nextAppState);
     };
 
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
 
     return () => subscription?.remove();
   }, []);
@@ -78,11 +84,11 @@ export const useDebounce = <T>(value: T, delay: number): T => {
  */
 export const usePrevious = <T>(value: T): T | undefined => {
   const ref = useRef<T>();
-  
+
   useEffect(() => {
     ref.current = value;
   }, [value]);
-  
+
   return ref.current;
 };
 
@@ -134,7 +140,7 @@ export const useCountdown = (initialTime: number) => {
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    
+
     if (isActive && time > 0) {
       interval = setInterval(() => {
         setTime(time => time - 1);
@@ -142,7 +148,7 @@ export const useCountdown = (initialTime: number) => {
     } else if (time === 0) {
       setIsActive(false);
     }
-    
+
     return () => {
       if (interval) clearInterval(interval);
     };
@@ -158,21 +164,29 @@ export const useAsyncStorage = <T>(key: string, initialValue: T) => {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
   const [loading, setLoading] = useState(true);
 
-  const setValue = useCallback(async (value: T | ((val: T) => T)) => {
-    try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      setStoredValue(valueToStore);
-      
-      const { default: AsyncStorage } = await import('@react-native-async-storage/async-storage');
-      await AsyncStorage.setItem(key, JSON.stringify(valueToStore));
-    } catch (error) {
-      console.error(`Error setting ${key} in AsyncStorage:`, error);
-    }
-  }, [key, storedValue]);
+  const setValue = useCallback(
+    async (value: T | ((val: T) => T)) => {
+      try {
+        const valueToStore =
+          value instanceof Function ? value(storedValue) : value;
+        setStoredValue(valueToStore);
+
+        const { default: AsyncStorage } = await import(
+          '@react-native-async-storage/async-storage'
+        );
+        await AsyncStorage.setItem(key, JSON.stringify(valueToStore));
+      } catch (error) {
+        console.error(`Error setting ${key} in AsyncStorage:`, error);
+      }
+    },
+    [key, storedValue],
+  );
 
   const removeValue = useCallback(async () => {
     try {
-      const { default: AsyncStorage } = await import('@react-native-async-storage/async-storage');
+      const { default: AsyncStorage } = await import(
+        '@react-native-async-storage/async-storage'
+      );
       await AsyncStorage.removeItem(key);
       setStoredValue(initialValue);
     } catch (error) {
@@ -183,9 +197,11 @@ export const useAsyncStorage = <T>(key: string, initialValue: T) => {
   useEffect(() => {
     const loadStoredValue = async () => {
       try {
-        const { default: AsyncStorage } = await import('@react-native-async-storage/async-storage');
+        const { default: AsyncStorage } = await import(
+          '@react-native-async-storage/async-storage'
+        );
         const item = await AsyncStorage.getItem(key);
-        
+
         if (item !== null) {
           setStoredValue(JSON.parse(item));
         }
@@ -200,4 +216,39 @@ export const useAsyncStorage = <T>(key: string, initialValue: T) => {
   }, [key]);
 
   return { value: storedValue, setValue, removeValue, loading };
+};
+
+/**
+ * Custom hook for network connectivity detection
+ * @returns Object with isConnected status and isInternetReachable status
+ */
+export const useNetworkStatus = () => {
+  const [isConnected, setIsConnected] = useState<boolean | null>(null);
+  const [isInternetReachable, setIsInternetReachable] = useState<
+    boolean | null
+  >(null);
+
+  useEffect(() => {
+    // Subscribe to network state updates
+    const unsubscribe = NetInfo.addEventListener(state => {
+      setIsConnected(state.isConnected);
+      setIsInternetReachable(state.isInternetReachable);
+    });
+
+    // Fetch initial state
+    NetInfo.fetch().then(state => {
+      setIsConnected(state.isConnected);
+      setIsInternetReachable(state.isInternetReachable);
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  return {
+    isConnected,
+    isInternetReachable,
+    isOnline: isConnected === true && isInternetReachable !== false,
+  };
 };
