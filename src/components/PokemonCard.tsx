@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,37 +6,78 @@ import {
   StyleSheet,
   Pressable,
   useColorScheme,
+  TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { Pokemon } from '../types';
-import { 
-  getPokemonTypeColor, 
-  formatPokemonName, 
+import {
+  getPokemonTypeColor,
+  formatPokemonName,
   formatPokemonId,
-  getPokemonImageUrl 
+  getPokemonImageUrl,
 } from '../utils';
+import { useTeamStore } from '../store/teamStore';
 
 interface PokemonCardProps {
   pokemon: Pokemon;
   onPress: (pokemon: Pokemon) => void;
+  showTeamActions?: boolean;
 }
 
-const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onPress }) => {
+const PokemonCard: React.FC<PokemonCardProps> = ({
+  pokemon,
+  onPress,
+  showTeamActions = true,
+}) => {
   const isDarkMode = useColorScheme() === 'dark';
-  
+  const { addToTeam, removeFromTeam, isInTeam, isFull } = useTeamStore();
+  const [addingToTeam, setAddingToTeam] = useState(false);
+
+  const inTeam = isInTeam(pokemon.id);
+  const teamFull = isFull();
+
   const backgroundColor = {
     backgroundColor: isDarkMode ? '#2a2a2a' : '#ffffff',
   };
-  
+
   const textColor = {
     color: isDarkMode ? '#ffffff' : '#000000',
   };
-  
+
   const subtextColor = {
     color: isDarkMode ? '#cccccc' : '#666666',
   };
 
   const primaryType = pokemon.types[0]?.type.name || 'normal';
   const typeColor = getPokemonTypeColor(primaryType);
+
+  const handleAddToTeam = () => {
+    if (inTeam) {
+      Alert.alert(
+        'Remove from Team',
+        `Remove ${formatPokemonName(pokemon.name)} from your team?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Remove',
+            style: 'destructive',
+            onPress: () => removeFromTeam(pokemon.id),
+          },
+        ],
+      );
+    } else {
+      const success = addToTeam(pokemon);
+      if (success) {
+        setAddingToTeam(true);
+        setTimeout(() => setAddingToTeam(false), 1000);
+      } else {
+        Alert.alert(
+          'Team Full',
+          'Your team is already full (6 Pokemon maximum).',
+        );
+      }
+    }
+  };
 
   return (
     <Pressable
@@ -97,17 +138,37 @@ const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onPress }) => {
           <View style={styles.statItem}>
             <Text style={[styles.statLabel, subtextColor]}>ATK</Text>
             <Text style={[styles.statValue, textColor]}>
-              {pokemon.stats.find(s => s.stat.name === 'attack')?.base_stat || 0}
+              {pokemon.stats.find(s => s.stat.name === 'attack')?.base_stat ||
+                0}
             </Text>
           </View>
           <View style={styles.statItem}>
             <Text style={[styles.statLabel, subtextColor]}>DEF</Text>
             <Text style={[styles.statValue, textColor]}>
-              {pokemon.stats.find(s => s.stat.name === 'defense')?.base_stat || 0}
+              {pokemon.stats.find(s => s.stat.name === 'defense')?.base_stat ||
+                0}
             </Text>
           </View>
         </View>
       </View>
+
+      {/* Team Action Button */}
+      {showTeamActions && (
+        <TouchableOpacity
+          style={[
+            styles.teamButton,
+            inTeam ? styles.teamButtonRemove : styles.teamButtonAdd,
+            !inTeam && teamFull && styles.teamButtonDisabled,
+            addingToTeam && styles.teamButtonAdding,
+          ]}
+          onPress={handleAddToTeam}
+          disabled={!inTeam && teamFull}
+        >
+          <Text style={styles.teamButtonText}>
+            {addingToTeam ? '✓' : inTeam ? '−' : '+'}
+          </Text>
+        </TouchableOpacity>
+      )}
     </Pressable>
   );
 };
@@ -191,6 +252,39 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     marginTop: 2,
+  },
+  teamButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 4,
+  },
+  teamButtonAdd: {
+    backgroundColor: '#4caf50',
+  },
+  teamButtonRemove: {
+    backgroundColor: '#f44336',
+  },
+  teamButtonDisabled: {
+    backgroundColor: '#cccccc',
+    opacity: 0.5,
+  },
+  teamButtonAdding: {
+    backgroundColor: '#2196f3',
+  },
+  teamButtonText: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '700',
   },
 });
 

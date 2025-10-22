@@ -8,6 +8,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import PokemonListScreen from '../screens/PokemonListScreen';
 import PokemonDetailScreen from '../screens/PokemonDetailScreen';
+import { TeamBuilderScreen } from '../screens/TeamBuilderScreen';
 
 // Import types
 import type { RootStackParamList } from '../types';
@@ -35,27 +36,35 @@ const TabNavigator: React.FC = () => {
         },
       }}
     >
-      <Tab.Screen 
-        name="PokemonList" 
+      <Tab.Screen
+        name="PokemonList"
         component={PokemonListScreen}
-          options={{
-            title: 'PokéDex',
-            tabBarIcon: ({ color }) => <PokemonIcon color={color} />,
-          }}
+        options={{
+          title: 'PokéDex',
+          tabBarIcon: ({ color }) => <PokemonIcon color={color} />,
+        }}
       />
-      <Tab.Screen 
-        name="Profile" 
+      <Tab.Screen
+        name="TeamBuilder"
+        component={TeamBuilderScreen}
+        options={{
+          title: 'My Team',
+          tabBarIcon: ({ color }) => <TeamIcon color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
         component={ProfileScreen}
-          options={{
-            tabBarIcon: ({ color }) => <PersonIcon color={color} />,
-          }}
+        options={{
+          tabBarIcon: ({ color }) => <PersonIcon color={color} />,
+        }}
       />
-      <Tab.Screen 
-        name="Settings" 
+      <Tab.Screen
+        name="Settings"
         component={SettingsScreen}
-          options={{
-            tabBarIcon: ({ color }) => <SettingsIcon color={color} />,
-          }}
+        options={{
+          tabBarIcon: ({ color }) => <SettingsIcon color={color} />,
+        }}
       />
     </Tab.Navigator>
   );
@@ -64,6 +73,10 @@ const TabNavigator: React.FC = () => {
 // Tab icon components
 const PokemonIcon = React.memo(({ color }: { color: string }) => (
   <Text style={[navStyles.tabIcon, { color }]}>🎮</Text>
+));
+
+const TeamIcon = React.memo(({ color }: { color: string }) => (
+  <Text style={[navStyles.tabIcon, { color }]}>⚔️</Text>
 ));
 
 const PersonIcon = React.memo(({ color }: { color: string }) => (
@@ -87,17 +100,17 @@ export const AppNavigator: React.FC = () => {
         },
       }}
     >
-      <Stack.Screen 
-        name="Main" 
+      <Stack.Screen
+        name="Main"
         component={TabNavigator}
         options={{ headerShown: false }}
       />
-      <Stack.Screen 
-        name="PokemonDetail" 
+      <Stack.Screen
+        name="PokemonDetail"
         component={PokemonDetailScreen}
-        options={{ 
+        options={{
           headerShown: false,
-          presentation: 'card'
+          presentation: 'card',
         }}
       />
     </Stack.Navigator>
