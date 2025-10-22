@@ -7,6 +7,7 @@ export type RootStackParamList = {
   PokemonList: undefined;
   PokemonDetail: { pokemon: Pokemon };
   Search: undefined;
+  TeamBuilder: undefined;
 };
 
 // Pokemon API Types
